@@ -19,7 +19,6 @@ from reportlab.platypus        import (
     SimpleDocTemplate, Paragraph, Spacer, Table,
     TableStyle, HRFlowable, PageBreak
 )
-from reportlab.lib.enums       import TA_CENTER, TA_LEFT, TA_RIGHT
 from io                        import BytesIO
 from datetime                  import datetime
 
@@ -205,8 +204,6 @@ def generate_pdf(
     story.append(HRFlowable(width=w, thickness=0.5, color=BORDER_GRAY))
     story.append(Paragraph("Financial Performance", styles["section"]))
 
-    inc  = financials.get("income_statement",   {})
-    opex = financials.get("operating_expenses", {})
     yrs  = financials.get("years", {"year_1": "2025", "year_2": "2024", "year_3": "2023"})
     yoy  = financials.get("yoy_changes",        {})
     y1, y2, y3 = yrs.get("year_1","Y1"), yrs.get("year_2","Y2"), yrs.get("year_3","Y3")
@@ -269,7 +266,6 @@ def generate_pdf(
     story.append(Spacer(1, 10))
     story.append(Paragraph("Product Segment Revenue", styles["section"]))
 
-    seg = financials.get("product_segments", {})
     seg_data = [
         ["Segment", y1, y2, "YoY Change"],
         ["iPhone",

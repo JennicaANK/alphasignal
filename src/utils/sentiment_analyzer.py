@@ -32,10 +32,12 @@ import re
 import json
 import os
 from pathlib import Path
-from groq import Groq
 from dotenv import load_dotenv
-from src.rag.vector_store import query_store
 from src.rag.reranker import rerank
+
+# groq and src.rag.vector_store (chromadb + sentence-transformers) are imported
+# inside the functions that use them, so the pure helpers can be unit-tested
+# without those heavy dependencies installed.
 
 load_dotenv()
 
@@ -124,7 +126,6 @@ def analyze_lexicon(text: str) -> dict:
     """
     words      = re.findall(r'\b[a-zA-Z]+\b', text.lower())
     total      = len(words)
-    word_set   = set(words)
 
     pos_words  = [w for w in words if w in LM_POSITIVE]
     neg_words  = [w for w in words if w in LM_NEGATIVE]
@@ -201,6 +202,9 @@ Return exactly this JSON structure:
 
 Return ONLY valid JSON. No other text."""
 
+    # Imported outside the try so a missing package still raises, as it did at module level.
+    from groq import Groq
+
     try:
         client   = Groq(api_key=os.getenv("GROQ_API_KEY"))
         response = client.chat.completions.create(
@@ -237,6 +241,8 @@ def get_mda_text(ticker: str) -> str:
     Retrieve MD&A chunks from the vector store.
     Item 7 is the most linguistically rich section of any 10-K.
     """
+    from src.rag.vector_store import query_store
+
     queries = [
         "management discussion analysis results operations",
         "revenue growth performance outlook future",
@@ -373,7 +379,7 @@ def print_sentiment(result: dict) -> None:
     print(f"  SENTIMENT ANALYSIS — {result['ticker']} MD&A")
     print(f"{'='*60}")
 
-    print(f"\n  LEXICON SCORES  (Loughran-McDonald)")
+    print("\n  LEXICON SCORES  (Loughran-McDonald)")
     print(f"  {'─'*40}")
     print(f"  Net sentiment score:   {lex.get('net_sentiment_score'):>8}  [{lex.get('sentiment_label')}]")
     print(f"  Positive words:        {lex.get('positive_count'):>8}")
@@ -383,7 +389,7 @@ def print_sentiment(result: dict) -> None:
     print(f"  Forward-looking words: {lex.get('forward_looking_count'):>8}")
     print(f"  Uncertainty ratio:     {lex.get('uncertainty_ratio'):>8}")
 
-    print(f"\n  LLM DIMENSIONAL ANALYSIS")
+    print("\n  LLM DIMENSIONAL ANALYSIS")
     print(f"  {'─'*40}")
     print(f"  Overall tone:          {llm.get('overall_tone', 'N/A')}")
     print(f"  Tone score:            {llm.get('tone_score', 'N/A')}/10")
@@ -393,35 +399,35 @@ def print_sentiment(result: dict) -> None:
 
     themes = llm.get("key_positive_themes", [])
     if themes:
-        print(f"\n  KEY POSITIVE THEMES")
+        print("\n  KEY POSITIVE THEMES")
         for t in themes:
             print(f"    ✓  {t}")
 
     concerns = llm.get("key_concerns", [])
     if concerns:
-        print(f"\n  KEY CONCERNS")
+        print("\n  KEY CONCERNS")
         for c in concerns:
             print(f"    ⚠  {c}")
 
     notable = llm.get("notable_language", "")
     if notable:
-        print(f"\n  NOTABLE LANGUAGE")
+        print("\n  NOTABLE LANGUAGE")
         print(f"    {notable}")
 
     credibility = llm.get("management_credibility_signals", "")
     if credibility:
-        print(f"\n  MANAGEMENT SIGNALS")
+        print("\n  MANAGEMENT SIGNALS")
         print(f"    {credibility}")
 
     pos_phrases = phr.get("top_positive_sentences", [])
     if pos_phrases:
-        print(f"\n  TOP POSITIVE PHRASES")
+        print("\n  TOP POSITIVE PHRASES")
         for p in pos_phrases[:3]:
             print(f"    + {p[:120]}")
 
     neg_phrases = phr.get("top_negative_sentences", [])
     if neg_phrases:
-        print(f"\n  TOP NEGATIVE PHRASES")
+        print("\n  TOP NEGATIVE PHRASES")
         for n in neg_phrases[:3]:
             print(f"    - {n[:120]}")
 
