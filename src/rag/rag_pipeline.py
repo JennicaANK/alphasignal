@@ -10,21 +10,19 @@ This is what separates AlphaSignal from a basic chatbot.
 The system knows what it knows — and what it doesn't.
 """
 
-import os
 import re
-from groq import Groq
 from dotenv import load_dotenv
 from src.rag.vector_store import query_store
 from src.rag.reranker import rerank, compare_rankings
+from src.utils import llm
 
 load_dotenv()
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
-#GROQ_MODEL        = "llama3-8b-8192"
-GROQ_MODEL = "llama-3.1-8b-instant"
+# Model name comes from GROQ_MODEL via src.utils.llm.
 TEMPERATURE       = 0.1    # low = factual, precise, no creativity
-MAX_TOKENS        = 1000
+MAX_TOKENS        = 2000   # includes hidden reasoning tokens on reasoning models
 # N_RETRIEVAL       = 5      # number of chunks to retrieve per question
 
 N_RETRIEVAL    = 10   # retrieve more initially for re-ranking
@@ -36,15 +34,8 @@ LOW_CONFIDENCE    = 0.45   # below this, flag for re-retrieval in Week 3
 
 
 # ── Groq Client ───────────────────────────────────────────────────────────────
-def get_groq_client() -> Groq:
-    """Initialize Groq client using API key from .env"""
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
-        raise ValueError(
-            "GROQ_API_KEY not found in .env file.\n"
-            "Get a free key at console.groq.com"
-        )
-    return Groq(api_key=api_key)
+# Kept for backward compatibility; the client now lives in src.utils.llm.
+get_groq_client = llm.get_client
 
 
 # ── Prompt Builder ────────────────────────────────────────────────────────────
@@ -219,18 +210,15 @@ def query_rag(
     system_message, user_message = build_prompt(question, chunks)
 
     # Step 3: Generate
-    client   = get_groq_client()
-    response = client.chat.completions.create(
-        model=GROQ_MODEL,
-        messages=[
+    answer = llm.chat(
+        [
             {"role": "system", "content": system_message},
             {"role": "user",   "content": user_message},
         ],
         temperature=TEMPERATURE,
         max_tokens=MAX_TOKENS,
+        label="RAG",
     )
-
-    answer = response.choices[0].message.content.strip()
 
     # Step 4: Score confidence
     confidence = calculate_confidence(answer, chunks)

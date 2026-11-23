@@ -21,19 +21,22 @@ Key technique: Structured output extraction
 
 import json
 import os
-import re
 from pathlib import Path
 from dotenv import load_dotenv
 from src.rag.reranker import rerank
+from src.utils import llm
+from src.utils.llm import parse_llm_json  # noqa: F401  (re-exported; used below and by tests)
 
-# groq and src.rag.vector_store (chromadb + sentence-transformers) are imported
-# inside the functions that use them, so the pure helpers can be unit-tested
-# without those heavy dependencies installed.
+# src.rag.vector_store (chromadb + sentence-transformers) is imported inside the
+# function that uses it, and groq only inside src.utils.llm, so the pure helpers
+# can be unit-tested without those heavy dependencies installed.
 
 load_dotenv()
 
-GROQ_MODEL  = "llama-3.1-8b-instant"
 TEMPERATURE = 0.0    # zero temperature = most deterministic JSON output
+# Completion budget includes the reasoning model's hidden reasoning tokens,
+# so this is well above the ~1k tokens the filled-in schema needs.
+MAX_TOKENS  = 4000
 
 
 # ── Financial Schema ──────────────────────────────────────────────────────────
@@ -171,34 +174,6 @@ Add a "years" field at the top level: {{"year_1": "YYYY", "year_2": "YYYY", "yea
 Return ONLY valid JSON. No other text."""
 
     return system_message, user_message
-
-
-# ── JSON Parser ───────────────────────────────────────────────────────────────
-def parse_llm_json(raw_response: str) -> dict:
-    """
-    Parse JSON from LLM response robustly.
-
-    LLMs sometimes wrap JSON in markdown code blocks even
-    when told not to. This function handles both cases:
-        - Raw JSON: { "company": "Apple"... }
-        - Wrapped:  ```json\n{ "company": "Apple"... }\n```
-    """
-    # Strip markdown code fences if present
-    text = raw_response.strip()
-    text = re.sub(r'^```json\s*', '', text)
-    text = re.sub(r'^```\s*',     '', text)
-    text = re.sub(r'\s*```$',     '', text)
-    text = text.strip()
-
-    # Find JSON boundaries in case there's surrounding text
-    start = text.find('{')
-    end   = text.rfind('}') + 1
-
-    if start == -1 or end == 0:
-        raise ValueError("No JSON object found in LLM response")
-
-    json_str = text[start:end]
-    return json.loads(json_str)
 
 
 # ── YoY Change Calculator ─────────────────────────────────────────────────────
@@ -368,20 +343,17 @@ def extract_financials(
     print(f"  Prompt size: {total_chars:,} characters (~{total_chars//4:,} tokens)")
 
     # Step 3: LLM extraction
-    print("Step 3: Extracting structured data via Groq...")
-    from groq import Groq
-
-    client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-    response = client.chat.completions.create(
-        model=GROQ_MODEL,
-        messages=[
+    print(f"Step 3: Extracting structured data via {llm.MODEL_LABEL}...")
+    raw_output = llm.chat(
+        [
             {"role": "system", "content": system_msg},
             {"role": "user",   "content": user_msg},
         ],
         temperature=TEMPERATURE,
-        max_tokens=1200,
+        max_tokens=MAX_TOKENS,
+        json_mode=True,
+        label="Financial Extractor",
     )
-    raw_output = response.choices[0].message.content
 
     # Step 4: Parse JSON
     print("Step 4: Parsing JSON response...")

@@ -34,15 +34,18 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from src.rag.reranker import rerank
+from src.utils import llm
 
-# groq and src.rag.vector_store (chromadb + sentence-transformers) are imported
-# inside the functions that use them, so the pure helpers can be unit-tested
-# without those heavy dependencies installed.
+# src.rag.vector_store (chromadb + sentence-transformers) is imported inside the
+# function that uses it, and groq only inside src.utils.llm, so the pure helpers
+# can be unit-tested without those heavy dependencies installed.
 
 load_dotenv()
 
-GROQ_MODEL  = "llama-3.1-8b-instant"
 TEMPERATURE = 0.1
+# Completion budget includes hidden reasoning tokens; the JSON answer itself
+# is ~300 tokens. The old 600 limit risked truncation on a reasoning model.
+MAX_TOKENS  = 2000
 
 
 # ── Loughran-McDonald Financial Sentiment Lexicon ─────────────────────────────
@@ -202,28 +205,24 @@ Return exactly this JSON structure:
 
 Return ONLY valid JSON. No other text."""
 
-    # Imported outside the try so a missing package still raises, as it did at module level.
-    from groq import Groq
+    # Imported outside the try so a missing package still raises instead of
+    # being swallowed into an UNKNOWN result.
+    import groq  # noqa: F401
 
     try:
-        client   = Groq(api_key=os.getenv("GROQ_API_KEY"))
-        response = client.chat.completions.create(
-            model=GROQ_MODEL,
-            messages=[
+        raw = llm.chat(
+            [
                 {"role": "system", "content": system_message},
                 {"role": "user",   "content": user_message},
             ],
             temperature=TEMPERATURE,
-            max_tokens=600,
+            max_tokens=MAX_TOKENS,
+            json_mode=True,
+            label="Sentiment Analyzer",
         )
-        raw = response.choices[0].message.content
-
-        # Strip markdown if present
-        raw = re.sub(r'^```json\s*', '', raw.strip())
-        raw = re.sub(r'^```\s*',     '', raw)
-        raw = re.sub(r'\s*```$',     '', raw)
-
-        return json.loads(raw.strip())
+        # JSON mode normally returns clean JSON; parse_llm_json also handles
+        # fenced or wrapped output from the non-JSON-mode fallback.
+        return llm.parse_llm_json(raw)
 
     except Exception as e:
         print(f"  LLM analysis failed: {e}")
