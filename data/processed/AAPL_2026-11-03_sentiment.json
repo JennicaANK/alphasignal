@@ -1,0 +1,74 @@
+{
+  "ticker": "AAPL",
+  "filing_date": "2026-11-03",
+  "section": "MD&A (Item 7)",
+  "text_length": 7498,
+  "lexicon": {
+    "word_count": 1063,
+    "positive_count": 11,
+    "negative_count": 15,
+    "uncertainty_count": 12,
+    "litigious_count": 3,
+    "forward_looking_count": 7,
+    "net_sentiment_score": -0.0038,
+    "positive_ratio": 0.0103,
+    "uncertainty_ratio": 0.0113,
+    "sentiment_label": "NEUTRAL",
+    "top_positive_words": [
+      "significant",
+      "increased",
+      "increase"
+    ],
+    "top_negative_words": [
+      "disruptions",
+      "decline",
+      "adverse",
+      "volatility",
+      "disruption",
+      "risk",
+      "harm",
+      "loss",
+      "negative",
+      "uncertain"
+    ],
+    "top_uncertainty_words": [
+      "if",
+      "ongoing",
+      "uncertainty",
+      "subject",
+      "expect",
+      "would",
+      "could",
+      "uncertain"
+    ]
+  },
+  "llm_analysis": {
+    "overall_tone": "CAUTIOUS",
+    "tone_score": 4,
+    "forward_confidence": 3,
+    "uncertainty_level": "HIGH",
+    "key_positive_themes": [
+      "investment in artificial intelligence",
+      "growth in R&D spending",
+      "focus on maintaining gross margins"
+    ],
+    "key_concerns": [
+      "litigation uncertainty",
+      "margin volatility and downward pressure",
+      "limitations of internal controls"
+    ],
+    "notable_language": "The language repeatedly emphasizes inherent uncertainty and reasonable, not absolute, assurance, underscoring a cautious stance",
+    "vs_typical_disclosure": "MORE_CAUTIOUS",
+    "management_credibility_signals": "Management uses hedging language and acknowledges limitations, indicating a cautious but transparent approach"
+  },
+  "phrases": {
+    "top_positive_sentences": [
+      "The increase was driven by various factors, none of which were significant individually or in the aggregate.",
+      "The increase was driven by various factors, none of which were significant individually or in the aggregate."
+    ],
+    "top_negative_sentences": [
+      "While the Company\u2019s suppliers and contract manufacturers are required to maintain safe working environments and operations, an industrial accident could occur and could result in serious injuries or loss of life, disruption to the Company\u2019s business, and harm to the Company\u2019s reputation.",
+      "The Company\u2019s future gross margins can be impacted by a variety of factors, as discussed in Part I, Item 1A of this Form 10-K under the heading \u201cRisk Factors.\u201d As a result, the Company believes, in general, gross margins will be subject to volatility and downward pressure."
+    ]
+  }
+}
