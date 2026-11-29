@@ -42,7 +42,7 @@ jobs:
       #    cache: pip stores downloaded wheels between runs, keyed on the hash of
       #    requirements-dev.txt, so installs are fast until that file changes.
       - name: Set up Python 3.12
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
