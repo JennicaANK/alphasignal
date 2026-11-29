@@ -1,0 +1,95 @@
+# CI for AlphaSignal
+# ------------------
+# Two jobs:
+#   test   - lint with ruff, then run the unit tests with coverage.
+#            Uses only requirements-dev.txt, so no groq, chromadb or
+#            sentence-transformers and no API keys are needed.
+#   docker - builds the production image from the Dockerfile to prove it
+#            still builds. Runs only if "test" passes, and never pushes.
+
+name: CI
+
+# When the workflow runs:
+#   push to main          -> checks every commit that lands on main
+#   pull_request to main  -> checks a PR before it can be merged
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege: the jobs only need to read the repository.
+permissions:
+  contents: read
+
+# If a new commit is pushed to the same branch or PR while a run is still going,
+# cancel the old run so we don't waste minutes on outdated code.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Get the repository code onto the runner.
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # 2. Install Python 3.12 (same version as the Dockerfile).
+      #    cache: pip stores downloaded wheels between runs, keyed on the hash of
+      #    requirements-dev.txt, so installs are fast until that file changes.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      # 3. Install only the light test/lint dependencies.
+      - name: Install dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      # 4. Lint. Rules and line length come from pyproject.toml.
+      #    Fails the job on any lint error, before spending time on tests.
+      - name: Lint with ruff
+        run: ruff check .
+
+      # 5. Run the unit tests (testpaths = tests in pyproject.toml) and print
+      #    line-by-line coverage for src/, including which lines are not covered.
+      - name: Run tests with coverage
+        run: pytest --cov=src --cov-report=term-missing
+
+  docker:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    # Only build the image once lint and tests have passed.
+    needs: test
+
+    steps:
+      # 1. Get the code, which is the Docker build context.
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # 2. Set up Docker Buildx, the builder that supports layer caching.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 3. Build the image from ./Dockerfile without pushing it anywhere.
+      #    This catches broken requirements.txt pins or Dockerfile errors before
+      #    they reach the Hugging Face Space deploy.
+      #    cache-from/cache-to use the GitHub Actions cache, so unchanged layers
+      #    (like the large pip install) are reused on later runs.
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: alphasignal:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
