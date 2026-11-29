@@ -36,7 +36,7 @@ jobs:
     steps:
       # 1. Get the repository code onto the runner.
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # 2. Install Python 3.12 (same version as the Dockerfile).
       #    cache: pip stores downloaded wheels between runs, keyed on the hash of
@@ -73,7 +73,7 @@ jobs:
     steps:
       # 1. Get the code, which is the Docker build context.
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # 2. Set up Docker Buildx, the builder that supports layer caching.
       - name: Set up Docker Buildx
