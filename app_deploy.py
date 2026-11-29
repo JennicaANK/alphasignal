@@ -16,6 +16,8 @@ import json
 import os
 from glob import glob
 
+from src.utils.llm import MODEL_LABEL
+
 st.set_page_config(
     page_title = "AlphaSignal",
     page_icon  = "📈",
@@ -339,4 +341,4 @@ with tab4:
         )
 
 st.divider()
-st.caption("AlphaSignal — Multi-agent financial intelligence | Data: SEC EDGAR | LLM: Groq Llama-3.1")
+st.caption(f"AlphaSignal — Multi-agent financial intelligence | Data: SEC EDGAR | LLM: {MODEL_LABEL}")

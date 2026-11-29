@@ -131,7 +131,7 @@ Research Report + PDF + Dashboard
 | Layer | Technology |
 |---|---|
 | Agent Orchestration | LangGraph |
-| LLM Inference | Groq (Llama-3.1-8b-instant) — free tier |
+| LLM Inference | Groq (`openai/gpt-oss-20b` by default, set via `GROQ_MODEL`) — free tier |
 | Vector Store | ChromaDB |
 | Embeddings | sentence-transformers (all-MiniLM-L6-v2) |
 | Retrieval | Hybrid BM25 + semantic with re-ranking |
@@ -209,6 +209,9 @@ pip install -r requirements.txt
 # Create .env file
 echo "GROQ_API_KEY=your_groq_key_here" > .env
 echo "SEC_USER_AGENT=AlphaSignal your@email.com" >> .env
+# Optional: override the Groq model (default openai/gpt-oss-20b) and reasoning effort (default low)
+# echo "GROQ_MODEL=openai/gpt-oss-20b" >> .env
+# echo "GROQ_REASONING_EFFORT=low" >> .env
 ```
 
 **3. Start the API:**
@@ -278,5 +281,5 @@ B.S. Data Science, San Jose State University (May 2026)
 ---
 
 *Data source: SEC EDGAR (free public API)*
-*LLM: Groq free tier (Llama-3.1-8b-instant)*
+*LLM: Groq free tier (openai/gpt-oss-20b by default)*
 *Total project cost: $0*

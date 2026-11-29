@@ -14,14 +14,15 @@ Progress:
 """
 
 from src.agents.state import AlphaSignalState
+from src.utils import llm
 
 # ── Module imports ─────────────────────────────────────────────────────────────
-# Import here so all agents share the same loaded modules.
-# Lazy imports inside each function would reload modules on every call.
-from src.utils.sec_fetcher   import download_10k_text, save_metadata
+# Lightweight modules are imported here. Modules that pull in heavy or
+# network dependencies (requests, chromadb, sentence-transformers, groq) are
+# imported inside the agent that uses them, so this module can be imported in
+# unit tests without them. Python caches imports, so this costs nothing per call.
 from src.utils.text_parser   import parse_filing
 from src.rag.chunker         import load_sections, chunk_sections, save_chunks
-from src.rag.vector_store    import add_chunks_to_store
 
 
 # ── Agent 1: Document Fetcher ─────────────────────────────────────────────────
@@ -39,6 +40,9 @@ def fetch_documents(state: AlphaSignalState) -> dict:
     On failure: logs the error and passes state through so the pipeline
                 can continue (or fail gracefully downstream).
     """
+    from src.utils.sec_fetcher import download_10k_text, save_metadata
+    from src.rag.vector_store import add_chunks_to_store
+
     ticker      = state["ticker"]
 
     print(f"\n  [Agent 1] Document Fetcher — {ticker}")
@@ -234,8 +238,9 @@ def check_confidence(state: AlphaSignalState) -> dict:
     This is uncertainty quantification at the pipeline level —
     not just on individual answers but on the entire analysis.
     """
-    financials    = state.get("financials", {})
-    sentiment     = state.get("sentiment", {})
+    # `or {}` (not a .get default): the keys exist but hold None after a failed agent.
+    financials    = state.get("financials") or {}
+    sentiment     = state.get("sentiment") or {}
     recheck_count = state.get("recheck_count", 0)
     errors        = state.get("errors", [])
 
@@ -351,8 +356,9 @@ def write_report(state: AlphaSignalState) -> dict:
     ticker         = state.get("ticker")
     company        = state.get("company_name", ticker)
     filing_date    = state.get("filing_date", "unknown")
-    financials     = state.get("financials",  {})
-    sentiment      = state.get("sentiment",   {})
+    # `or {}` (not a .get default): the keys exist but hold None after a failed agent.
+    financials     = state.get("financials") or {}
+    sentiment      = state.get("sentiment")  or {}
     confidence     = state.get("confidence_score", 0.0)
     conf_label     = state.get("confidence_label",  "UNKNOWN")
     errors         = state.get("errors", [])
@@ -360,13 +366,8 @@ def write_report(state: AlphaSignalState) -> dict:
     print(f"\n  [Agent 5] Report Writer — generating report for {company}")
 
     try:
-        import os
         from pathlib import Path
-        from groq import Groq
-        from dotenv import load_dotenv
         from src.rag.rag_pipeline import query_rag
-
-        load_dotenv()
 
         # ── Step 1: Pull key financial figures ────────────────────────────────
         yoy  = financials.get("yoy_changes",        {})
@@ -421,7 +422,7 @@ def write_report(state: AlphaSignalState) -> dict:
             print(f"  [Agent 5] RAG: '{q[:50]}...' → confidence {rag_answers[q]['confidence']:.2f}")
 
         # ── Step 4: Generate report with LLM ─────────────────────────────────
-        print("  [Agent 5] Generating report via Groq...")
+        print(f"  [Agent 5] Generating report via {llm.MODEL_LABEL}...")
 
         fin_summary = f"""
 FINANCIAL METRICS (USD millions):
@@ -476,18 +477,17 @@ Structure the report with these sections:
 
 Keep it concise and professional. Maximum 600 words."""
 
-        client   = Groq(api_key=os.getenv("GROQ_API_KEY"))
-        response = client.chat.completions.create(
-            model       = "llama-3.1-8b-instant",
-            messages    = [
+        # max_tokens includes hidden reasoning tokens on reasoning models;
+        # a ~600-word report needs ~900 output tokens.
+        report_body = llm.chat(
+            [
                 {"role": "system", "content": system_msg},
                 {"role": "user",   "content": user_msg},
             ],
             temperature = 0.2,
-            max_tokens  = 1200,
+            max_tokens  = 3000,
+            label       = "Agent 5",
         )
-
-        report_body = response.choices[0].message.content.strip()
 
         # ── Step 5: Assemble final report ─────────────────────────────────────
         report = f"""# AlphaSignal Research Report: {company} ({ticker})
@@ -502,7 +502,7 @@ Keep it concise and professional. Maximum 600 words."""
 
 ---
 *Report generated autonomously by AlphaSignal — a multi-agent financial intelligence system.*
-*Data source: SEC EDGAR 10-K filing. LLM: Groq Llama-3.1-8b-instant.*
+*Data source: SEC EDGAR 10-K filing. LLM: {llm.MODEL_LABEL}.*
 """
 
         # ── Step 6: Save report ───────────────────────────────────────────────

@@ -12,8 +12,7 @@ TypedDict enforces the schema at development time,
 helping catch bugs before they reach production.
 """
 
-from typing import Optional
-from typing_extensions import TypedDict
+from typing import Optional, TypedDict
 
 
 class AlphaSignalState(TypedDict):

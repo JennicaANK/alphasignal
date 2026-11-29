@@ -13,6 +13,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 
+from src.utils.llm import MODEL_LABEL
+
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title = "AlphaSignal",
@@ -457,4 +459,4 @@ if results and financials and report:
 
 # ── Footer ────────────────────────────────────────────────────────────────────
 st.divider()
-st.caption("AlphaSignal — Multi-agent financial intelligence | Data: SEC EDGAR | LLM: Groq Llama-3.1")
+st.caption(f"AlphaSignal — Multi-agent financial intelligence | Data: SEC EDGAR | LLM: {MODEL_LABEL}")
