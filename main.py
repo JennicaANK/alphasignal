@@ -20,9 +20,7 @@ Key design decisions:
 
 import uuid
 import json
-import os
 from datetime import datetime
-from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, BackgroundTasks, HTTPException

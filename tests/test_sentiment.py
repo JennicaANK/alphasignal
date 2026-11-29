@@ -4,7 +4,6 @@ Unit tests for src/utils/sentiment_analyzer.py
 Tests lexicon scoring and phrase extraction — no API calls.
 """
 
-import pytest
 from src.utils.sentiment_analyzer import (
     analyze_lexicon,
     extract_sentiment_phrases,

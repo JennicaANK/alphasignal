@@ -11,6 +11,7 @@ pinned: false
 # AlphaSignal 📈
 ### Production-Grade Multi-Agent Financial Intelligence System
 
+[![CI](https://github.com/JennicaANK/alphasignal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JennicaANK/alphasignal/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-HuggingFace-yellow)](https://jennicawang-alphasignal.hf.space)
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://python.org)
 [![LangGraph](https://img.shields.io/badge/LangGraph-1.2-purple)](https://langchain-ai.github.io/langgraph)

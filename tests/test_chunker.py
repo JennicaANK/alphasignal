@@ -5,7 +5,6 @@ Tests the core chunking logic without any API calls.
 All inputs and outputs are pure Python — fast and free to run.
 """
 
-import pytest
 from src.rag.chunker import chunk_text, chunk_sections
 
 

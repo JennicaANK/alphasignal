@@ -12,7 +12,6 @@ import time
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
-from pathlib import Path
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -112,7 +111,7 @@ def poll_status(job_id, placeholder):
                 placeholder.error(f"Pipeline failed: {job.get('error')}")
                 return False
             else:
-                placeholder.info(f"Pipeline running... (this takes 2-3 minutes)")
+                placeholder.info("Pipeline running... (this takes 2-3 minutes)")
                 time.sleep(5)
         except Exception:
             time.sleep(5)

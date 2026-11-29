@@ -17,7 +17,6 @@ Chunk size choice:
 
 import json
 import os
-import re
 from pathlib import Path
 
 
@@ -184,7 +183,7 @@ if __name__ == "__main__":
         sections = load_sections(sections_path)
         chunks   = chunk_sections(sections, ticker, filing_date)
 
-        print(f"\nChunking results:")
+        print("\nChunking results:")
         print(f"  Sections processed:  {len(sections)}")
         print(f"  Total chunks created: {len(chunks)}")
         print(f"  Avg chunk size:       {sum(c['metadata']['char_count'] for c in chunks) // max(len(chunks),1)} chars")
@@ -192,7 +191,7 @@ if __name__ == "__main__":
         # Show a sample chunk
         if chunks:
             sample = chunks[2]
-            print(f"\nSample chunk (index 2):")
+            print("\nSample chunk (index 2):")
             print(f"  ID:      {sample['id']}")
             print(f"  Section: {sample['metadata']['section']}")
             print(f"  Size:    {sample['metadata']['char_count']} chars")

@@ -13,7 +13,6 @@ How it works:
 
 import chromadb
 from chromadb.utils import embedding_functions
-from pathlib import Path
 import json
 import glob
 
@@ -89,7 +88,7 @@ def add_chunks_to_store(chunks: list[dict], reset: bool = False) -> None:
     total      = len(chunks)
 
     print(f"Embedding and storing {total} chunks...")
-    print(f"(First run downloads ~80MB model — this takes 1-2 minutes)\n")
+    print("(First run downloads ~80MB model — this takes 1-2 minutes)\n")
 
     for i in range(0, total, batch_size):
         batch_docs = documents[i:i + batch_size]

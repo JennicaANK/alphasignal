@@ -1,0 +1,20 @@
+# Dependabot opens PRs when dependencies have new versions.
+# Each PR runs through CI, so an upgrade is merged only if lint, tests
+# and the Docker build still pass.
+version: 2
+updates:
+  # Python packages: scans requirements.txt and requirements-dev.txt
+  # in the repository root.
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    # Cap open PRs so a big release week doesn't flood the repo.
+    open-pull-requests-limit: 5
+
+  # GitHub Actions: keeps the versions in .github/workflows/*.yml
+  # (actions/checkout, actions/setup-python, docker/*) current.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

@@ -23,10 +23,12 @@ import json
 import os
 import re
 from pathlib import Path
-from groq import Groq
 from dotenv import load_dotenv
-from src.rag.vector_store import query_store
 from src.rag.reranker import rerank
+
+# groq and src.rag.vector_store (chromadb + sentence-transformers) are imported
+# inside the functions that use them, so the pure helpers can be unit-tested
+# without those heavy dependencies installed.
 
 load_dotenv()
 
@@ -96,6 +98,8 @@ def collect_financial_context(
     Deduplication by chunk ID ensures the same chunk
     doesn't appear multiple times in the context.
     """
+    from src.rag.vector_store import query_store
+
     print(f"  Running {len(FINANCIAL_QUERIES)} targeted queries...")
 
     seen_ids = set()
@@ -276,7 +280,7 @@ def fix_units(data: dict) -> dict:
     try:
         revenue = data["income_statement"]["total_net_sales"]["year_1"]
         if revenue and isinstance(revenue, (int, float)) and revenue < 10000:
-            print(f"  Unit fix: values appear to be in billions, converting to millions...")
+            print("  Unit fix: values appear to be in billions, converting to millions...")
             multiplier = 1000
 
             for category in ["income_statement", "operating_expenses", "product_segments"]:
@@ -365,6 +369,8 @@ def extract_financials(
 
     # Step 3: LLM extraction
     print("Step 3: Extracting structured data via Groq...")
+    from groq import Groq
+
     client = Groq(api_key=os.getenv("GROQ_API_KEY"))
     response = client.chat.completions.create(
         model=GROQ_MODEL,
@@ -452,19 +458,19 @@ def print_financials(data: dict) -> None:
         except (KeyError, TypeError):
             print(f"  {label:<35} {'N/A':>10} {'N/A':>10} {'N/A':>10}")
 
-    print(f"\n  INCOME STATEMENT")
+    print("\n  INCOME STATEMENT")
     row("Total Net Sales",             "income_statement", "total_net_sales")
     row("Gross Margin",                "income_statement", "gross_margin")
     row("Operating Income",            "income_statement", "operating_income")
     row("Net Income",                  "income_statement", "net_income")
     row("EPS (Diluted)",               "income_statement", "eps_diluted")
 
-    print(f"\n  OPERATING EXPENSES")
+    print("\n  OPERATING EXPENSES")
     row("R&D",                         "operating_expenses", "research_and_development")
     row("SG&A",                        "operating_expenses", "selling_general_admin")
     row("Total OpEx",                  "operating_expenses", "total_operating_expenses")
 
-    print(f"\n  PRODUCT SEGMENTS")
+    print("\n  PRODUCT SEGMENTS")
     row("iPhone",                      "product_segments", "iphone")
     row("Mac",                         "product_segments", "mac")
     row("iPad",                        "product_segments", "ipad")

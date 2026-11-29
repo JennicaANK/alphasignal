@@ -146,7 +146,7 @@ if __name__ == "__main__":
     TEST_TICKER = "AAPL"
 
     print("=" * 50)
-    print(f"AlphaSignal — SEC EDGAR Fetcher Test")
+    print("AlphaSignal — SEC EDGAR Fetcher Test")
     print(f"Fetching 10-K for: {TEST_TICKER}")
     print("=" * 50)
 

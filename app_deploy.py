@@ -9,10 +9,12 @@ Live analysis: runs the full pipeline with GROQ_API_KEY.
 """
 
 import streamlit as st
+import plotly.graph_objects as go
+import plotly.express       as px
+import pandas               as pd
 import json
 import os
 from glob import glob
-from pathlib import Path
 
 st.set_page_config(
     page_title = "AlphaSignal",
@@ -57,7 +59,7 @@ def run_live_pipeline(ticker: str) -> dict:
 
     pipeline = build_graph()
 
-    final = pipeline.invoke({
+    pipeline.invoke({
         "ticker":           ticker,
         "filing_date":      None,
         "company_name":     None,
@@ -172,10 +174,6 @@ c4.metric("Filing Year",      yrs.get("year_1", "N/A"))
 st.divider()
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
-import plotly.graph_objects as go
-import plotly.express       as px
-import pandas               as pd
-
 tab1, tab2, tab3, tab4 = st.tabs([
     "📈 Financial Charts",
     "🧠 Sentiment Analysis",
@@ -290,11 +288,13 @@ with tab2:
         with c_p:
             if pos:
                 st.markdown("**✓ Positive Themes**")
-                for t in pos: st.markdown(f"- {t}")
+                for t in pos:
+                    st.markdown(f"- {t}")
         with c_c:
             if con:
                 st.markdown("**⚠ Key Concerns**")
-                for c in con: st.markdown(f"- {c}")
+                for c in con:
+                    st.markdown(f"- {c}")
 
     notable = sen_llm.get("notable_language", "")
     if notable:

@@ -13,7 +13,6 @@ Progress:
     Day 15  write_report        🔧 stub
 """
 
-import os
 from src.agents.state import AlphaSignalState
 
 # ── Module imports ─────────────────────────────────────────────────────────────
@@ -41,13 +40,12 @@ def fetch_documents(state: AlphaSignalState) -> dict:
                 can continue (or fail gracefully downstream).
     """
     ticker      = state["ticker"]
-    filing_date = state.get("filing_date")
 
     print(f"\n  [Agent 1] Document Fetcher — {ticker}")
 
     try:
         # ── Step 1: Download 10-K from SEC EDGAR ──────────────────────────────
-        print(f"  [Agent 1] Downloading 10-K from SEC EDGAR...")
+        print("  [Agent 1] Downloading 10-K from SEC EDGAR...")
         metadata = download_10k_text(ticker)
         save_metadata(metadata)
 
@@ -57,14 +55,14 @@ def fetch_documents(state: AlphaSignalState) -> dict:
         print(f"  [Agent 1] File size:   {metadata['file_size_kb']} KB")
 
         # ── Step 2: Parse HTML → clean text + sections ────────────────────────
-        print(f"  [Agent 1] Parsing and cleaning filing...")
+        print("  [Agent 1] Parsing and cleaning filing...")
         parse_result = parse_filing(metadata["file_path"])
 
         print(f"  [Agent 1] Sections extracted: {parse_result['sections_found']}")
         print(f"  [Agent 1] Noise removed:       {parse_result['noise_removed']}")
 
         # ── Step 3: Chunk sections ─────────────────────────────────────────────
-        print(f"  [Agent 1] Chunking sections...")
+        print("  [Agent 1] Chunking sections...")
         sections    = load_sections(parse_result["sections_path"])
         chunks      = chunk_sections(sections, ticker, actual_filing_date)
         chunks_path = save_chunks(chunks)
@@ -72,9 +70,9 @@ def fetch_documents(state: AlphaSignalState) -> dict:
         print(f"  [Agent 1] Chunks created: {len(chunks)}")
 
         # ── Step 4: Embed and store in ChromaDB ───────────────────────────────
-        print(f"  [Agent 1] Embedding and storing in ChromaDB...")
+        print("  [Agent 1] Embedding and storing in ChromaDB...")
         add_chunks_to_store(chunks, reset=True)
-        print(f"  [Agent 1] Vector store ready.")
+        print("  [Agent 1] Vector store ready.")
 
         return {
             "company_name":      metadata["company_name"],
@@ -236,13 +234,12 @@ def check_confidence(state: AlphaSignalState) -> dict:
     This is uncertainty quantification at the pipeline level —
     not just on individual answers but on the entire analysis.
     """
-    ticker        = state.get("ticker")
     financials    = state.get("financials", {})
     sentiment     = state.get("sentiment", {})
     recheck_count = state.get("recheck_count", 0)
     errors        = state.get("errors", [])
 
-    print(f"\n  [Agent 4] Self-Checker — evaluating pipeline quality")
+    print("\n  [Agent 4] Self-Checker — evaluating pipeline quality")
 
     # ── Score 1: Financial Completeness ───────────────────────────────────────
     # Check how many of our key metrics were successfully extracted
@@ -322,9 +319,9 @@ def check_confidence(state: AlphaSignalState) -> dict:
         recheck_count += 1
         print(f"  [Agent 4] Decision: RE-EXTRACT (confidence too low, attempt {recheck_count})")
     elif recheck_count >= 2:
-        print(f"  [Agent 4] Decision: PROCEED (max rechecks reached — reporting with warning)")
+        print("  [Agent 4] Decision: PROCEED (max rechecks reached — reporting with warning)")
     else:
-        print(f"  [Agent 4] Decision: PROCEED (confidence acceptable)")
+        print("  [Agent 4] Decision: PROCEED (confidence acceptable)")
 
     return {
         "confidence_score": confidence_score,
@@ -372,9 +369,6 @@ def write_report(state: AlphaSignalState) -> dict:
         load_dotenv()
 
         # ── Step 1: Pull key financial figures ────────────────────────────────
-        inc  = financials.get("income_statement",   {})
-        opex = financials.get("operating_expenses", {})
-        seg  = financials.get("product_segments",   {})
         yoy  = financials.get("yoy_changes",        {})
         yrs  = financials.get("years", {"year_1": "2025", "year_2": "2024", "year_3": "2023"})
 
@@ -395,12 +389,10 @@ def write_report(state: AlphaSignalState) -> dict:
 
         y1 = yrs.get("year_1", "2025")
         y2 = yrs.get("year_2", "2024")
-        y3 = yrs.get("year_3", "2023")
 
         # ── Step 2: Pull sentiment signals ────────────────────────────────────
         lex       = sentiment.get("lexicon",      {})
         llm_sent  = sentiment.get("llm_analysis", {})
-        phrases   = sentiment.get("phrases",      {})
 
         tone        = llm_sent.get("overall_tone",       "N/A")
         tone_score  = llm_sent.get("tone_score",          "N/A")
@@ -411,7 +403,7 @@ def write_report(state: AlphaSignalState) -> dict:
         net_score   = lex.get("net_sentiment_score",      "N/A")
 
         # ── Step 3: Targeted RAG questions ────────────────────────────────────
-        print(f"  [Agent 5] Running targeted RAG queries...")
+        print("  [Agent 5] Running targeted RAG queries...")
 
         rag_questions = [
             "What are the top 3 risk factors for this company?",
@@ -429,7 +421,7 @@ def write_report(state: AlphaSignalState) -> dict:
             print(f"  [Agent 5] RAG: '{q[:50]}...' → confidence {rag_answers[q]['confidence']:.2f}")
 
         # ── Step 4: Generate report with LLM ─────────────────────────────────
-        print(f"  [Agent 5] Generating report via Groq...")
+        print("  [Agent 5] Generating report via Groq...")
 
         fin_summary = f"""
 FINANCIAL METRICS (USD millions):
@@ -456,7 +448,7 @@ Notable language:   {notable}"""
             for q, v in rag_answers.items()
         ])
 
-        system_msg = f"""You are a senior financial analyst writing a professional investment research report.
+        system_msg = """You are a senior financial analyst writing a professional investment research report.
 Write a structured markdown report based on the provided data.
 Be factual, precise, and analytical. Use the exact numbers provided.
 Format: use ## headers, bullet points for lists, bold for key figures."""
@@ -555,7 +547,7 @@ def route_after_confidence_check(state: AlphaSignalState) -> str:
         print(f"\n  [Router] Confidence {confidence:.2f} too low — re-extracting (attempt {recheck_count + 1})")
         return "extract_financials"
     elif recheck_count >= 2:
-        print(f"\n  [Router] Max rechecks reached — proceeding with warning")
+        print("\n  [Router] Max rechecks reached — proceeding with warning")
         return "write_report"
     else:
         print(f"\n  [Router] Confidence {confidence:.2f} — proceeding to report")
