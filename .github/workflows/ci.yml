@@ -85,7 +85,7 @@ jobs:
       #    cache-from/cache-to use the GitHub Actions cache, so unchanged layers
       #    (like the large pip install) are reused on later runs.
       - name: Build image (no push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
