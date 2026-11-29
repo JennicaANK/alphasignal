@@ -1,6 +1,6 @@
 pandas==2.2.0
 numpy==1.26.4
-langgraph==1.2.4
+langgraph==1.2.24
 chromadb==0.4.22
 sentence-transformers==2.5.1
 groq==1.7.0
