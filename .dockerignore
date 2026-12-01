@@ -6,3 +6,5 @@ data/raw/
 chroma_db/
 .git/
 *.ipynb_checkpoints
+# never bake local secrets into the image
+.env

@@ -4,8 +4,9 @@
 #   test   - lint with ruff, then run the unit tests with coverage.
 #            Uses only requirements-dev.txt, so no groq, chromadb or
 #            sentence-transformers and no API keys are needed.
-#   docker - builds the production image from the Dockerfile to prove it
-#            still builds. Runs only if "test" passes, and never pushes.
+#   docker - builds the production image from the Dockerfile, then runs a
+#            smoke test inside it (scripts/smoke_test.py) to prove the app
+#            starts. Runs only if "test" passes, and never pushes.
 
 name: CI
 
@@ -84,12 +85,26 @@ jobs:
       #    they reach the Hugging Face Space deploy.
       #    cache-from/cache-to use the GitHub Actions cache, so unchanged layers
       #    (like the large pip install) are reused on later runs.
+      #    load: true puts the built image into the runner's local Docker so the
+      #    next step can run it (without it, Buildx keeps the image in its cache only).
       - name: Build image (no push)
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           push: false
+          load: true
           tags: alphasignal:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # 4. Smoke test the image we would ship. A successful build does not prove
+      #    the app starts: unpinned transitive dependencies (e.g. pyarrow 26 needing
+      #    NumPy 2) can install fine and only crash at runtime.
+      #    scripts/smoke_test.py imports pyarrow, pandas, chromadb, groq and streamlit,
+      #    then renders app_deploy.py with Streamlit's AppTest using the cached AAPL
+      #    data, and exits non-zero if the app raised any exception.
+      #    No GROQ_API_KEY is passed, and --network none ensures it makes no
+      #    external calls (no SEC, no Groq, no model downloads).
+      - name: Smoke test image
+        run: docker run --rm --network none alphasignal:ci python scripts/smoke_test.py

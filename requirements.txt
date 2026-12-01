@@ -1,5 +1,8 @@
 pandas==2.2.0
 numpy==1.26.4
+# pyarrow 26.0.0 requires NumPy >= 2.0 (apache/arrow GH-48473); 25.0.1 is the last release
+# that supports NumPy 1.x. Needed by streamlit (st.dataframe). Keep until numpy moves to 2.x.
+pyarrow==25.0.1
 langgraph==1.2.4
 chromadb==0.4.22
 sentence-transformers==2.5.1
